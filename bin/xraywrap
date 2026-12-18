@@ -297,7 +297,11 @@ start_tun() {
 
   start_xray || die "aborting: xray failed to start"
 
-  "$TUN2SOCKS_BIN" --device "$tun_dev" --proxy "socks5://127.0.0.1:${SOCKS_PORT}" --interface "$ORIG_IFACE" --loglevel info >"$TUN2SOCKS_LOG" 2>&1 &
+  # No --interface here: tun2socks only talks to Xray on loopback (never routed via the
+  # tun), and Xray's own link to the server is protected by the host route above.
+  # Pinning tun2socks' sockets to the physical NIC breaks UDP to the loopback SOCKS
+  # proxy on macOS, which silently kills DNS (UDP 53) and fails the self-test.
+  "$TUN2SOCKS_BIN" --device "$tun_dev" --proxy "socks5://127.0.0.1:${SOCKS_PORT}" --loglevel info >"$TUN2SOCKS_LOG" 2>&1 &
   echo $! >"$TUN2SOCKS_PIDFILE"
   disown || true
 

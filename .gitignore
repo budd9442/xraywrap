@@ -10,3 +10,4 @@ var/log/*
 
 # macOS
 .DS_Store
+etc/config.env.bak.*
