@@ -220,7 +220,7 @@ gen_xray_config() {
     "protocol": "vless",
     "settings": {
       "vnext": [{
-        "address": "${XRAY_SERVER_ADDRESS}",
+        "address": "${XRAY_DIAL_ADDRESS:-$XRAY_SERVER_ADDRESS}",
         "port": ${XRAY_SERVER_PORT},
         "users": [{
           "id": "${XRAY_UUID}",
@@ -275,6 +275,10 @@ start_tun() {
   read -r ORIG_GATEWAY ORIG_IFACE < <(default_route_info)
   local ips; ips="$(resolve_ips "$XRAY_SERVER_ADDRESS")"
   [[ -n "$ips" ]] || die "couldn't resolve $XRAY_SERVER_ADDRESS to an IP"
+  # Dial the server by IP. With a hostname, Xray re-resolves it on every new connection through the
+  # system resolver, whose queries go into the tunnel, which needs a connection to the server
+  # first: a loop that makes everything but already-open connections hang.
+  XRAY_DIAL_ADDRESS="$(head -n1 <<<"$ips")"
   local service; service="$(active_network_service "$ORIG_IFACE")"
   local orig_dns; orig_dns="$(get_current_dns "$service")"
   local orig_ipv6; orig_ipv6="$(get_ipv6_mode "$service")"
